@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "655862745467",
+    "project_id": "emails-app-5d315",
+    "storage_bucket": "emails-app-5d315.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:655862745467:android:7e25ccd0502c66165b55de",
+        "android_client_info": {
+          "package_name": "com.example.test_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBmtPgwXBBWKduyCIZK5qrAoFCC8k9MyKo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

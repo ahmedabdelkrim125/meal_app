@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- 👇 Theme أثناء تحميل التطبيق (Splash الأصلية) -->
+    <style name="LaunchTheme" parent="@android:style/Theme.Light.NoTitleBar">
+        <!-- خلفية بيضاء بدون أي Drawable -->
+        <item name="android:windowBackground">@android:color/white</item>
+    </style>
+
+    <!-- 👇 Theme بعد تشغيل Flutter -->
+    <style name="NormalTheme" parent="@android:style/Theme.Light.NoTitleBar">
+        <!-- نفس اللون الأبيض كخلفية عامة -->
+        <item name="android:windowBackground">@android:color/white</item>
+    </style>
+
+</resources>

@@ -1,0 +1,206 @@
+import 'dart:developer';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:test_app/features/auth/models/user_model.dart';
+import 'package:test_app/features/home/models/meal_model.dart';
+
+class FirebaseService {
+  final FirebaseAuth _auth;
+  final FirebaseFirestore _firestore;
+
+  FirebaseService({
+    FirebaseAuth? auth,
+    FirebaseFirestore? firestore,
+  })  : _auth = auth ?? FirebaseAuth.instance,
+        _firestore = firestore ?? FirebaseFirestore.instance;
+
+  Future<UserModel> signUp({
+    required String email,
+    required String password,
+    required String name,
+  }) async {
+    try {
+      final userCredential = await _auth.createUserWithEmailAndPassword(
+        email: email,
+        password: password,
+      );
+
+      final uid = userCredential.user?.uid;
+      if (uid == null) {
+        throw Exception('Failed to create user: UID is null');
+      }
+
+      await userCredential.user!.updateDisplayName(name);
+
+      final user = UserModel(
+        uid: uid,
+        email: email,
+        name: name,
+        favoriteProducts: [],
+      );
+
+      await _firestore.collection('users').doc(uid).set(user.toJson());
+
+      log('✅ Account created successfully for: $email');
+      return user;
+    } on FirebaseAuthException catch (e) {
+      log('❌ Firebase Auth Error: ${e.code} - ${e.message}');
+      rethrow;
+    } on FirebaseException catch (e) {
+      log('❌ Firestore Error: ${e.code} - ${e.message}');
+      rethrow;
+    } catch (e) {
+      log('❌ Unexpected error during signup: $e');
+      rethrow;
+    }
+  }
+
+  Future<UserModel> login({
+    required String email,
+    required String password,
+  }) async {
+    try {
+      final userCredential = await _auth.signInWithEmailAndPassword(
+        email: email,
+        password: password,
+      );
+
+      final uid = userCredential.user?.uid;
+      if (uid == null) {
+        throw Exception('Failed to login: UID is null');
+      }
+
+      final doc = await _firestore.collection('users').doc(uid).get();
+
+      if (!doc.exists) {
+        throw Exception('User data not found in Firestore');
+      }
+
+      final userData = doc.data();
+      if (userData == null) {
+        throw Exception('User data is null');
+      }
+
+      final user = UserModel.fromJson(userData);
+
+      log('✅ User logged in successfully: $email');
+      return user;
+    } on FirebaseAuthException catch (e) {
+      log('❌ Firebase Auth Error: ${e.code} - ${e.message}');
+      rethrow;
+    } on FirebaseException catch (e) {
+      log('❌ Firestore Error: ${e.code} - ${e.message}');
+      rethrow;
+    } catch (e) {
+      log('❌ Unexpected error during login: $e');
+      rethrow;
+    }
+  }
+
+  Future<void> signOut() async {
+    try {
+      await _auth.signOut();
+      log('✅ User signed out successfully');
+    } catch (e) {
+      log('❌ Error signing out: $e');
+      rethrow;
+    }
+  }
+
+  Future<void> meal() async {
+    final List<MealModel> mealsData = [
+      // 🥣 Breakfast meals
+      MealModel(
+        name: 'Avocado Toast with Eggs',
+        calories: 350,
+        image:
+            'https://images.unsplash.com/photo-1541519227354-08fa5d50c44d?w=800',
+        description: 'Whole grain toast with mashed avocado and poached eggs',
+        mealType: 'Breakfast',
+      ),
+      MealModel(
+        name: 'Greek Yogurt Parfait',
+        calories: 280,
+        image:
+            'https://images.unsplash.com/photo-1488477181946-6428a0291777?w=800',
+        description: 'Greek yogurt layered with fresh berries and granola',
+        mealType: 'Breakfast',
+      ),
+      MealModel(
+        name: 'Oatmeal Bowl',
+        calories: 320,
+        image:
+            'https://images.unsplash.com/photo-1517673132405-a56a62b18caf?w=800',
+        description: 'Oatmeal topped with banana, nuts and honey',
+        mealType: 'Breakfast',
+      ),
+      // 🍛 Lunch meals
+      MealModel(
+        name: 'Grilled Chicken Salad',
+        calories: 420,
+        image:
+            'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=800',
+        description: 'Fresh mixed greens with grilled chicken breast',
+        mealType: 'Lunch',
+      ),
+      MealModel(
+        name: 'Quinoa Buddha Bowl',
+        calories: 480,
+        image:
+            'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=800',
+        description: 'Quinoa with roasted vegetables and chickpeas',
+        mealType: 'Lunch',
+      ),
+      MealModel(
+        name: 'Turkey Wrap',
+        calories: 390,
+        image:
+            'https://images.unsplash.com/photo-1626700051175-6818013e1d4f?w=800',
+        description: 'Whole wheat wrap with turkey, lettuce and tomato',
+        mealType: 'Lunch',
+      ),
+      // 🍽 Dinner meals
+      MealModel(
+        name: 'Grilled Salmon with Vegetables',
+        calories: 520,
+        image:
+            'https://images.unsplash.com/photo-1467003909585-2f8a72700288?w=800',
+        description: 'Fresh grilled salmon with steamed broccoli and carrots',
+        mealType: 'Dinner',
+      ),
+      MealModel(
+        name: 'Chicken Stir Fry',
+        calories: 460,
+        image:
+            'https://images.unsplash.com/photo-1603133872878-684f208fb84b?w=800',
+        description: 'Chicken with mixed vegetables in Asian sauce',
+        mealType: 'Dinner',
+      ),
+      MealModel(
+        name: 'Grilled Steak',
+        calories: 580,
+        image:
+            'https://images.unsplash.com/photo-1558030006-450675393462?w=800',
+        description: 'Tender grilled steak with garlic mashed potatoes',
+        mealType: 'Dinner',
+      ),
+    ];
+    for (var meal in mealsData) {
+      await _firestore.collection('meals').add(meal.toJson());
+    }
+  }
+
+  Future<List<MealModel>> getData() async {
+    final querySnapshot = await _firestore.collection('meals').get();
+
+    List<MealModel> meals = querySnapshot.docs
+        .map((doc) => MealModel.fromJson(doc.data()))
+        .toList();
+
+    return meals;
+  }
+
+  User? get currentUser => _auth.currentUser;
+
+  Stream<User?> get authStateChanges => _auth.authStateChanges();
+}
